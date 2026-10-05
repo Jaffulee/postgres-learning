@@ -4,7 +4,7 @@
 
 Prerequisite: modules 03-05. Predict what makes a test meaningful when a network
 success may be ambiguous. Run `python -m pytest -m "not integration"` for unit-only
-checks. Without TEST_DATABASE_URL, a full run skips database tests; the quick start's
+checks. Without TEST_DATABASE_URL, a full run skips database tests; setup's
 `.env` sets that variable, so create the dedicated database before a full run.
 
 Create a **dedicated** local test database once:

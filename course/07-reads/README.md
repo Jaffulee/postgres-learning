@@ -42,8 +42,17 @@ order, so `LIMIT 50` can stop early. `id` breaks timestamp ties. An ascending
 index on these same columns can also satisfy this query by scanning backward
 within the fixed entity; explicit `DESC` documents the intended feed order.
 
-**Break and fix:** copy the script to `artifacts/index_wrong.sql`; replace only
-the `CREATE INDEX` statement with:
+**Break and fix:** copy the script, using your shell:
+
+```powershell
+Copy-Item sql/index_optimization.sql artifacts/index_wrong.sql
+```
+
+```bash
+cp sql/index_optimization.sql artifacts/index_wrong.sql
+```
+
+Edit the copy and replace only the `CREATE INDEX` statement with:
 
 ```sql
 CREATE INDEX index_lab_feed ON index_lab_events (entity_id);

@@ -38,8 +38,36 @@ oldest due age and HTTP errors. Increase rate gradually, stop when backlog grows
 without recovery. The bundled generator is paced, sequential and not a saturation
 load tester; extend it with bounded concurrent clients rather than unlimited threads.
 
-Break: abort a COPY batch midway in a scratch session. Expect earlier batches retained
-and the current batch rolled back. Explain restart keys/checkpoints for a real import.
+Core failure exercise: in psql use a temporary scratch table. Lines after COPY are
+data at the COPY prompt, not SQL; `\.` ends that input. Run each batch separately:
+
+```sql
+CREATE TEMP TABLE copy_batch_evidence(value integer);
+BEGIN;
+COPY copy_batch_evidence FROM STDIN;
+1
+2
+\.
+COMMIT;
+SELECT count(*) FROM copy_batch_evidence;
+```
+
+Expect two committed rows. Now inject a bad integer in the next batch:
+
+```sql
+BEGIN;
+COPY copy_batch_evidence FROM STDIN;
+3
+bad-integer
+\.
+ROLLBACK;
+SELECT count(*) FROM copy_batch_evidence;
+```
+
+Expect a conversion error and still two rows: the second batch's valid row 3 is
+rolled back with its bad row, while the first batch survives. If psql is still at
+the COPY prompt, type `\.` before `ROLLBACK;`. Explain restart keys/checkpoints
+for a real import. The temporary evidence table disappears when psql closes.
 Complete the core lab with an evidence table comparing the two 10k batch runs and
 an explanation of batch rollback. Add volume/read-pressure evidence only for the
 optional extensions you attempt.

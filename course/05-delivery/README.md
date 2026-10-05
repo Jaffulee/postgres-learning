@@ -13,8 +13,9 @@ Multiple workers use `FOR UPDATE SKIP LOCKED`, not a race-prone SELECT then UPDA
 HTTP occurs after lease commit. Completion includes the UUID lease token.
 
 Break: stop receiver, restart as `live-lab serve receiver --fault 500`. Push one
-event, watch worker output and run diagnostics. Expect HTTP 500, increasing attempts,
-backoff, then `dead` after five failures. Restore the normal receiver and use the
+event, watch worker output and run diagnostics. Record the printed `outbox_id` for
+replay. Expect HTTP 500, increasing attempts, backoff, then `dead` after five
+failures. Restore the normal receiver and use the
 [reviewed replay procedure](../../docs/runbook.md) for the identified dead row.
 
 Optional timeout extension: restart receiver with `--fault timeout` and push one

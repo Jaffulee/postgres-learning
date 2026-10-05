@@ -88,3 +88,41 @@ receiver versions and the equal-version first-wins policy. The full suite now
 passes **30 tests** with no skips. Links,
 Python compilation, dependency checks and whitespace checks pass. Independent
 review covered the CI configuration and worked-solution implementation.
+
+## Learner onboarding and indexing, 2026-10-05
+
+Windows/Python 3.14, PostgreSQL 18.6. The full suite passed **30 tests**, with no
+skips. Link checks, compilation, dependency checks and whitespace checks passed.
+Independent reviewers checked the learner route, commands, verification SQL,
+index lab and reading assignments; reported core/optional mismatches were fixed.
+New official/supplementary reading links were opened and checked against their
+publishers; the reading guide records the verification date and version caveat.
+
+Created `review_onboarding_20261005`, a new synthetic scratch database, without
+resetting existing learner data. Execution evidence:
+
+- Started ingestion and receiver on their documented default localhost ports plus
+  the continuous worker. Ten unique pushes with five duplicates verified exactly
+  ten events/outbox/delivered/receipts; a second one-event run verified `(1,1,1,1)`
+  independently of the retained earlier data.
+- Executed module 01's invalid INSERTs: `23514`, `23514`, `23502`. Its valid
+  transaction returned the expected row and rolled back without retaining it.
+- Executed the two-session blocking, REPEATABLE READ and READ COMMITTED sequences;
+  reproduced `40P01` and rolled back both sessions without retaining drill writes.
+- Executed both 10k COPY batch sizes, the schema and all other SQL files. Repeated
+  the new index lab twice: 100,000/100 total/matching rows, sequential scan removing
+  99,900 rows before indexing, index scan returning 50 rows without a separate sort
+  afterwards. The index was about 3.9 MiB. These observed plans are evidence, not a
+  portable latency guarantee. The incomplete entity-only index still needed Sort.
+- Confirmed temporary index-lab objects disappear at connection close, the December
+  missing-partition failure/fix works, and a failed COPY batch retains two earlier
+  committed rows. Standalone VACUUM succeeded. Copied progress/evidence links resolve.
+- Executed safe SQL, ingestion, transaction-retry and receiver-projection examples;
+  crash-after-send execution is recorded in the earlier validation above.
+
+Ignored harnesses in `artifacts/onboarding_smoke.py` and `artifacts/last_labs_smoke.py`
+retain local command evidence. API/worker processes were cleaned up and Compose
+was stopped with its volume retained after validation. Bash/native installation,
+fresh software installation, cloud deployment and every manual failure drill were
+not executed. Database-outage and backup/restore guidance draw on earlier validation;
+they were not rerun for this documentation change.

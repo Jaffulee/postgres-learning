@@ -40,6 +40,13 @@ on 2026-10-05. Transaction guidance checked against
 
 ## Suggested next work
 
+The [learner onboarding](../course/00-setup/README.md) now provides a single entry
+path, shell-specific setup, terminal roles and exact first-run verification.
+The index separates local/AWS routes and core/optional evidence, with local progress
+tracking. Early SQL/concurrency/partition/COPY exercises are scaffolded, and the
+reading guide assigns specific sections and supplementary practice per module.
+Module 07 includes a repeatable temporary-table slow-query/index-fix case.
+
 1. Before adapting this demo into a deployed service, implement schema migrations,
    bounded request concurrency, authentication and a claim-time crash limit.
    These are already identified as production work or course exercises; expanding
