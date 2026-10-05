@@ -11,17 +11,18 @@ PostgreSQL owns integrity and atomicity; Python makes experiments observable.
 
 ## Sequence and deliverables
 
-1. Setup: reproducible local PostgreSQL, Python requirements and configuration.
-2. Model: typed identifiers/timestamps plus JSONB payload and constraints.
-3. Ingest: duplicates, conflicting replays, late events, atomic projection/outbox.
-4. Concurrency: two-session MVCC, blocking, deadlocks and transaction retries.
-5. Deliver: leased outbox, multiple workers, backoff, poison messages and replay.
-6. Scale: bounded COPY generator, rates, batch sizes, mixed workload measurements.
-7. Read: B-tree/BRIN, EXPLAIN BUFFERS, keyset pagination and index write costs.
-8. Retain: range partitions, pruning, missing partitions and deduplication lifetime.
-9. Operate: VACUUM, statistics, wait events, queue lag and incident evidence.
+00. Setup: reproducible local PostgreSQL, Python requirements and configuration.
+01. Model: typed identifiers/timestamps plus JSONB payload and constraints.
+02. Safe SQL: value binding, identifier composition and inherited Lambda refactoring.
+03. Ingest: duplicates, conflicting replays, late events, atomic projection/outbox.
+04. Concurrency: two-session MVCC, blocking, deadlocks and transaction retries.
+05. Deliver: leased outbox, multiple workers, backoff, poison messages and replay.
+06. Scale: bounded COPY generator, rates, batch sizes, mixed workload measurements.
+07. Read: B-tree/BRIN, EXPLAIN BUFFERS, keyset pagination and index write costs.
+08. Retain: range partitions, pruning, missing partitions and deduplication lifetime.
+09. Operate: VACUUM, statistics, queue lag, incidents and backup/restore rehearsal.
 10. Test: integration assertions, HTTP fault injection, crash/recovery matrix.
-11. RDS: region-specific version selection, verified TLS, roles, backups, monitoring.
+11. RDS/Lambda: versions, TLS, roles, connections, SQL inventory and multi-DB recovery.
 12. Capstone: measured ingestion + reads + delivery, failure recovery and runbook.
 
 ## Implementation approach

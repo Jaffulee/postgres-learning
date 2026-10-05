@@ -56,6 +56,7 @@ def deliver_once(conn):
                 error = f"HTTP {response.status}"
     except urllib.error.HTTPError as exc:
         error = f"HTTP {exc.code}"
+        exc.close()
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         error = type(exc).__name__  # Never persist URLs/credentials or arbitrary remote bodies.
     acknowledged = finish(conn, job, error)

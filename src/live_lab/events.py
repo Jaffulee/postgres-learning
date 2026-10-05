@@ -34,9 +34,12 @@ def ingest(conn, event):
             ON CONFLICT (source,event_key) DO NOTHING RETURNING id
         """, values).fetchone()
         if row is None:
-            old = conn.execute("""SELECT id,entity_id,version,occurred_at,payload
-                FROM course.events WHERE source=%s AND event_key=%s""", values[:2]).fetchone()
-            if old[1:] != (event["entity_id"], event["version"], timestamp, event["payload"]):
+            old = conn.execute("""SELECT id,
+                entity_id=%s AND version=%s AND occurred_at=%s AND payload=%s AS identical
+                FROM course.events WHERE source=%s AND event_key=%s""",
+                (event["entity_id"], event["version"], timestamp, Jsonb(event["payload"]),
+                 event["source"], event["event_key"])).fetchone()
+            if not old[1]:
                 raise ValueError("idempotency key reused with different content")
             return old[0], False
         event_id = row[0]

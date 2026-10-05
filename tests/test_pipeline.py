@@ -54,6 +54,8 @@ def test_duplicate_and_conflicting_replay(database):
         assert ingest(conn, value) == (first[0], False)
         with pytest.raises(ValueError):
             ingest(conn, {**value, "payload": {"value": 999}})
+        with pytest.raises(ValueError):
+            ingest(conn, {**value, "payload": {"value": True}})
         assert conn.execute("SELECT count(*) FROM course.outbox").fetchone()[0] == 1
 
 
@@ -146,6 +148,7 @@ def test_http_push_and_idempotent_receiver(database, monkeypatch):
         with pytest.raises(urllib.error.HTTPError) as failure:
             post(ports[0], "events", {**value, "payload": {"changed": True}})
         assert failure.value.code == 400
+        failure.value.close()
         monkeypatch.setenv("DELIVERY_URL", f"http://127.0.0.1:{ports[1]}/receive")
         with connect(database) as conn:
             assert deliver_once(conn)
@@ -156,6 +159,11 @@ def test_http_push_and_idempotent_receiver(database, monkeypatch):
                 assert envelope["entity_id"] == value["entity_id"]
                 assert envelope["version"] == 1
             assert post(ports[1], "receive", envelope, {"Idempotency-Key": f"event-{row[0]}"})["created"] is False
+            with pytest.raises(urllib.error.HTTPError) as conflict:
+                post(ports[1], "receive", {**envelope, "version": True},
+                     {"Idempotency-Key": f"event-{row[0]}"})
+            assert conflict.value.code == 400
+            conflict.value.close()
             with conn.transaction():
                 assert conn.execute("SELECT count(*) FROM course.receipts").fetchone()[0] == 1
     finally:

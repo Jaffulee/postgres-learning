@@ -48,8 +48,8 @@ def serve(mode, port, fault="none"):
                         row = conn.execute("""INSERT INTO course.receipts (delivery_key,payload)
                             VALUES (%s,%s) ON CONFLICT DO NOTHING RETURNING delivery_key""",
                             (key, Jsonb(body))).fetchone()
-                        old = conn.execute("SELECT payload FROM course.receipts WHERE delivery_key=%s", (key,)).fetchone()
-                        if old[0] != body:
+                        identical = conn.execute("SELECT payload=%s FROM course.receipts WHERE delivery_key=%s", (Jsonb(body), key)).fetchone()[0]
+                        if not identical:
                             raise ValueError("delivery key reused with different content")
                         result = {"created": row is not None}
                 return self.reply(200, result)
