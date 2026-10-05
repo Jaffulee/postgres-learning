@@ -40,5 +40,16 @@ Ordering exercise: delay one entity event and let a higher version arrive first.
 The receipt demo stores both. Design a receiver projection that ignores stale
 versions while still retaining an audit trail. Transport retries do not impose order.
 
+Optional worked solution: `python examples/receiver_projection.py` uses separate
+`receiver_audit` and `receiver_state` tables. Predict what remains after version 2,
+version 1, an identical replay and a conflicting replay arrive in that order.
+Expect `conflicting replay rejected`, then `audit rows: 2; current version: 2`.
+The [example](../../examples/receiver_projection.py) commits the audit receipt and
+projection together and uses `(source,event_key)` as the original event identity.
+Equal versions with different keys retain the first projection, matching the
+baseline policy. It demonstrates the SQL boundary; the HTTP receiver is unchanged.
+Break: remove the version guard in the example, rerun and explain the failed
+assertion. Fix by restoring it. Each run uses a new synthetic entity.
+
 Complete when you can explain at-least-once effects, lease expiry, retry exhaustion,
 idempotent receivers and safe replay. Read [SELECT locking](https://www.postgresql.org/docs/18/sql-select.html).

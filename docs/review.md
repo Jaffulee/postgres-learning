@@ -31,6 +31,7 @@ need the linked PostgreSQL tutorial and more guided examples.
 | CLI help did not explain subcommands | Add descriptions and clarify worker `--once` |
 | HTTP failure semantics had little automated coverage | Exercise injected 500 and a receipt committed after sender timeout |
 | Validation depended on local execution | Add CI on Python 3.12/3.14 with disposable PostgreSQL 18, tests and link checks |
+| Retry and receiver ordering drills required translating prose into commands | Add optional runnable examples with rollback, retry exhaustion and concurrent version tests |
 
 JSON guidance checked against [Python JSON documentation](https://docs.python.org/3/library/json.html)
 and [PostgreSQL 18 JSON types](https://www.postgresql.org/docs/18/datatype-json.html)
@@ -39,10 +40,7 @@ on 2026-10-05. Transaction guidance checked against
 
 ## Suggested next work
 
-1. Turn concurrency/retry and receiver ordering exercises into optional worked
-   solutions with expected evidence. These important outcomes currently require
-   learners to translate prose into commands independently.
-2. Before adapting this demo into a deployed service, implement schema migrations,
+1. Before adapting this demo into a deployed service, implement schema migrations,
    bounded request concurrency, authentication and a claim-time crash limit.
    These are already identified as production work or course exercises; expanding
    them automatically would change the course's deliberately small baseline.

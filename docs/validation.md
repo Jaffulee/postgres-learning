@@ -76,3 +76,15 @@ and the official [checkout](https://github.com/actions/checkout) and
 [setup-python](https://github.com/actions/setup-python) guidance on this date.
 Local equivalent checks pass on Windows/Python 3.14. The GitHub-hosted workflow
 has not been executed yet; Python 3.12/Linux validation awaits its first run.
+
+## Worked solutions added, 2026-10-05
+
+Executed `examples/transaction_retry.py` and `examples/receiver_projection.py`
+against the synthetic scratch database. The first forced a real serialization
+conflict and finished at balance 2 after retry; the second retained two audit rows
+and current version 2 after late/duplicate/conflicting arrivals. New database tests
+cover retry exhaustion, nonretryable errors, atomic receiver rollback and concurrent
+receiver versions and the equal-version first-wins policy. The full suite now
+passes **30 tests** with no skips. Links,
+Python compilation, dependency checks and whitespace checks pass. Independent
+review covered the CI configuration and worked-solution implementation.
