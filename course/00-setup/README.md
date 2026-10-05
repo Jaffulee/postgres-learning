@@ -166,7 +166,7 @@ these are two different simulator runs, not a replay of a retained event key. If
 the worker exited after losing its database connection, restart terminal C's
 `live-lab worker`. Verify the successful one-event run drains to `(1, 1, 1, 1)`.
 
-To pause: Ctrl+C in A–C, then `docker compose stop`. To resume: `up -d --wait` and
+To pause: Ctrl+C in A–C, then `docker compose stop`. To resume: `docker compose up -d --wait` and
 restart A–C from the repository root. `docker compose down` retains the volume too.
 **Destructive scratch-data deletion:** `docker compose down -v` removes the volume;
 it is not part of setup, recovery or the normal learning route.
@@ -178,6 +178,7 @@ it is not part of setup, recovery or the normal learning route.
 | API port 8000/8001 occupied | Stop the earlier lab process; custom ports also require matching push/delivery URLs |
 | `live-lab` cannot be found | Activate this terminal's environment or use the direct interpreter above |
 | Verification has fewer receipts | Check worker output and receiver terminal; retry verification after delivery |
+| Verification prints nothing | No simulator event has committed in this database; check the connected database and successful push |
 | Main lab works but pytest cannot find `live_lab_test` | Follow [module 10](../10-testing/README.md) to create the dedicated test database |
 
 Complete when you can identify the four processes, observe committed rows, explain

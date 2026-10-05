@@ -25,7 +25,8 @@ Break: change the allowed table name in the example to `receipts`; expect reject
 before SQL execution. Try an apostrophe, Unicode text, empty list and SQL-looking
 value. Fix the allowlist only when the application is authorised to access the table.
 
-Takeover exercise: inventory five SQL-building call sites. Mark input origin,
+Optional takeover extension (requires your own authorised application): inventory
+five SQL-building call sites. Mark input origin,
 identifier/value boundary, transaction ownership, expected row count and error
 handling. Rewrite one at a time with parameter binding and regression tests.
 Audit `search_path`, qualified names and least-privilege roles as well.

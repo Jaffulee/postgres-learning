@@ -20,7 +20,7 @@ ANALYZE course.measurements;
 VACUUM (VERBOSE,ANALYZE) course.measurements;
 ```
 
-Break in a scratch table: update the same rows many times while another session
+Optional old-snapshot extension: update the same scratch rows many times while another session
 holds an old REPEATABLE READ snapshot that has read them. Observe dead tuples and
 vacuum limitations. Release that snapshot, rerun vacuum and compare. Explain why
 normal vacuum makes space reusable but does not necessarily shrink the file.

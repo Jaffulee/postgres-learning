@@ -4,30 +4,90 @@
 
 Prerequisite: module 03. Open **two** psql terminals with
 `docker compose exec postgres psql -U learner -d live_lab`.
-Create a dedicated scratch table in session A:
+Run `\set VERBOSITY verbose` in both psql sessions to show SQLSTATEs on errors.
+Keep shell commands in a third activated terminal. Perform each labelled step in
+order, one block at a time; a waiting session cannot accept its next block yet.
+
+## Core: blocked writers
+
+In session A, create a scratch table and record its committed starting balances
+(a rerun preserves rows rather than resetting them):
 
 ```sql
 CREATE TABLE IF NOT EXISTS course.accounts(id integer PRIMARY KEY,balance integer NOT NULL);
 INSERT INTO course.accounts VALUES (1,100),(2,100) ON CONFLICT DO NOTHING;
+SELECT * FROM course.accounts ORDER BY id;
 BEGIN;
 UPDATE course.accounts SET balance=balance-1 WHERE id=1;
 ```
 
-Predict B's read and update. In B run a SELECT: it sees committed data without
-waiting. Then `BEGIN; UPDATE course.accounts SET balance=balance+1 WHERE id=1;`:
-it blocks. From a third terminal run diagnostics. A commits; B proceeds and commits.
-Explain why `balance=balance+1` differs from reading a value into Python then writing
-a previously computed number. Verify final balance.
+Predict B's read and update. In session B:
 
-Snapshot experiment: B begins REPEATABLE READ and selects balance. A updates and
-commits. B selects again: unchanged snapshot. Repeat at READ COMMITTED: each statement
-gets a new snapshot. Roll back B between experiments.
+```sql
+SELECT balance FROM course.accounts WHERE id=1;
+BEGIN;
+UPDATE course.accounts SET balance=balance+1 WHERE id=1;
+```
 
-Break with a deadlock: A begins and updates id=1; B begins and updates id=2; A updates
-id=2 and waits; B updates id=1. One receives `40P01`; roll back the aborted transaction,
-then commit or roll back the survivor. Fix by locking rows in a consistent order.
+The SELECT sees the committed starting balance; the UPDATE waits. From the third
+shell terminal run `live-lab sql sql/diagnostics.sql` and locate the blocking PID.
+In session A run `COMMIT;`. B's UPDATE proceeds; then in session B:
 
-Retry exercise: treat `40001` and `40P01` as candidates for bounded jittered retries
+```sql
+COMMIT;
+SELECT * FROM course.accounts ORDER BY id;
+```
+
+The two changes cancel: id 1 returns to the recorded starting balance. Explain why
+`balance=balance+1` differs from reading into Python and writing a stale number.
+
+## Core: snapshots in two isolation levels
+
+In session B:
+
+```sql
+BEGIN ISOLATION LEVEL REPEATABLE READ;
+SELECT balance FROM course.accounts WHERE id=1;
+```
+
+In session A (autocommit, no open BEGIN):
+
+```sql
+UPDATE course.accounts SET balance=balance+1 WHERE id=1;
+```
+
+Back in session B:
+
+```sql
+SELECT balance FROM course.accounts WHERE id=1;
+ROLLBACK;
+SELECT balance FROM course.accounts WHERE id=1;
+```
+
+B's in-transaction SELECT is unchanged; its SELECT after rollback sees A's increment.
+Repeat those same steps with `BEGIN ISOLATION LEVEL READ COMMITTED;`: B's second
+in-transaction SELECT now sees the increment too. Each statement has a new snapshot.
+
+## Core failure: deadlock and recovery
+
+Ensure both sessions are outside transactions. Follow this order:
+
+1. Session A: `BEGIN; UPDATE course.accounts SET balance=balance+1 WHERE id=1;`
+2. Session B: `BEGIN; UPDATE course.accounts SET balance=balance+1 WHERE id=2;`
+3. Session A: `UPDATE course.accounts SET balance=balance+1 WHERE id=2;` (waits).
+4. While A waits, session B: `UPDATE course.accounts SET balance=balance+1 WHERE id=1;`.
+
+One session receives `40P01`; the survivor proceeds. Run `ROLLBACK;` in **both**
+sessions after statements finish so this drill retains neither attempted change.
+The victim's earlier successful UPDATE was rolled back too. Record which session
+lost and the SQLSTATE. Fix: repeat with both transactions locking id 1 before id 2;
+B will wait on its first UPDATE, so commit A before issuing B's second UPDATE.
+Roll back B afterwards. Explain waiting versus a circular dependency.
+
+If a waiting experiment goes wrong, Ctrl+C cancels the current statement, then
+`ROLLBACK;` ends its transaction. Roll back the other session too before restarting.
+
+Optional retry extension: treat `40001` and `40P01` as candidates for bounded jittered retries
 of the **whole transaction**, preserving idempotency. Roll back first. Do not retry
 every SQL error, validation error, or partial transaction blindly.
 

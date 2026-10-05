@@ -1,6 +1,6 @@
 # 10 - Test invariants and debug failure paths
 
-[Previous](../09-operations/README.md) | [Index](../INDEX.md) | [Next](../11-rds-lambda/README.md)
+[Previous](../09-operations/README.md) | [Index](../INDEX.md) | [Next: local capstone](../12-capstone/README.md) | [Optional: AWS](../11-rds-lambda/README.md)
 
 Prerequisite: modules 03-05. Predict what makes a test meaningful when a network
 success may be ambiguous. Run `python -m pytest -m "not integration"` for unit-only
@@ -38,7 +38,11 @@ test database; CI never connects to your local database or AWS.
 | deadlock | SQLSTATE 40P01 | rollback + bounded full retry |
 | connection flood | DB sessions | capacity limit, recoverable failure |
 
-Crash and connection-flood drills remain learner experiments.
+Crash and connection-flood drills remain optional learner experiments. For the core
+failure matrix, record automated test evidence for the invariants it covers plus
+observations from earlier core labs. Mark unattempted optional drills "not run";
+do not invent observed results. A regression test may extend an identified lab bug
+rather than requiring access to an inherited application.
 Add application contract tests before refactoring real Lambda SQL. Avoid snapshot
 tests of entire query strings; assert rows, permissions, rollback and error mapping.
 Complete with a failure matrix containing observed results and one regression test
