@@ -113,6 +113,53 @@ def test_backoff_and_exhaustion(database):
         assert claim(conn) is None
 
 
+@pytest.mark.parametrize("fault", ["500", "timeout"])
+def test_http_failure_and_ambiguous_receipt(database, monkeypatch, fault):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    process = subprocess.Popen([sys.executable, "-m", "live_lab.cli", "serve",
+        "receiver", "--port", str(port), "--fault", fault],
+        env={**os.environ, "DATABASE_URL": database},
+        stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    try:
+        for _ in range(100):
+            if process.poll() is not None:
+                pytest.fail(process.stderr.read().decode())
+            try:
+                with socket.create_connection(("127.0.0.1", port), timeout=0.1):
+                    break
+            except OSError:
+                time.sleep(0.05)
+        else:
+            pytest.fail("HTTP server did not start")
+        monkeypatch.setenv("DELIVERY_URL", f"http://127.0.0.1:{port}/receive")
+        with connect(database) as conn:
+            ingest(conn, event())
+            assert deliver_once(conn)
+            with conn.transaction():
+                status, attempts, error = conn.execute(
+                    "SELECT status,attempts,last_error FROM course.outbox").fetchone()
+                assert (status, attempts) == ("pending", 1)
+                assert error == ("HTTP 500" if fault == "500" else "TimeoutError")
+            if fault == "timeout":
+                # The receiver commits AFTER the worker times out: transport failure
+                # does not establish that the remote side effect failed.
+                for _ in range(100):
+                    with conn.transaction():
+                        count = conn.execute("SELECT count(*) FROM course.receipts").fetchone()[0]
+                    if count:
+                        break
+                    time.sleep(0.05)
+                assert count == 1
+            else:
+                with conn.transaction():
+                    assert conn.execute("SELECT count(*) FROM course.receipts").fetchone()[0] == 0
+    finally:
+        process.terminate()
+        process.communicate(timeout=10)
+
+
 def test_http_push_and_idempotent_receiver(database, monkeypatch):
     # Real HTTP processes, synthetic events, random local ports, guaranteed cleanup.
     ports = []
@@ -145,6 +192,23 @@ def test_http_push_and_idempotent_receiver(database, monkeypatch):
                 return json.load(response)
         assert post(ports[0], "events", value)["created"] is True
         assert post(ports[0], "events", value)["created"] is False
+        for invalid in ({**value, "payload": {"value": float("nan")}},
+                        {**value, "source": "bad\x00source"},
+                        {**value, "payload": {"value": "\ud800"}}):
+            with pytest.raises(urllib.error.HTTPError) as invalid_response:
+                post(ports[0], "events", invalid)
+            assert invalid_response.value.code == 400
+            invalid_response.value.close()
+        # Invalid encodings and nesting fail at the HTTP boundary, before SQL.
+        for raw in (b'\xff', b'[' * 2000 + b'0' + b']' * 2000):
+            request = urllib.request.Request(f"http://127.0.0.1:{ports[0]}/events", data=raw)
+            with pytest.raises(urllib.error.HTTPError) as malformed:
+                urllib.request.urlopen(request, timeout=10)
+            assert malformed.value.code == 400
+            malformed.value.close()
+        with socket.create_connection(("127.0.0.1", ports[0]), timeout=15) as partial:
+            partial.sendall(b"POST /events HTTP/1.0\r\nContent-Length: 10\r\n\r\n{")
+            assert b"408" in partial.recv(4096).split(b"\r\n", 1)[0]
         with pytest.raises(urllib.error.HTTPError) as failure:
             post(ports[0], "events", {**value, "payload": {"changed": True}})
         assert failure.value.code == 400

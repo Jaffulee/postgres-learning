@@ -1,16 +1,21 @@
 import json
 import time
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import psycopg
 from psycopg.types.json import Jsonb
 
 from live_lab.db import connect
-from live_lab.events import ingest
+from live_lab.events import ingest, validate_json
 
 
 def serve(mode, port, fault="none"):
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(10)
+
         def log_message(self, *args):
             pass  # Avoid logging potentially sensitive request paths.
 
@@ -32,7 +37,11 @@ def serve(mode, port, fault="none"):
                 size = int(self.headers.get("Content-Length", "0"))
                 if not 0 < size <= 65536:
                     return self.reply(413, {"error": "body must be 1..65536 bytes"})
-                body = json.loads(self.rfile.read(size))
+                raw = self.rfile.read(size)
+                if len(raw) != size:
+                    raise ValueError("incomplete request body")
+                body = json.loads(raw)
+                validate_json(body)
                 if mode == "receiver" and fault == "500":
                     return self.reply(500, {"error": "injected failure"})
                 if mode == "receiver" and fault == "timeout":
@@ -53,6 +62,10 @@ def serve(mode, port, fault="none"):
                             raise ValueError("delivery key reused with different content")
                         result = {"created": row is not None}
                 return self.reply(200, result)
+            except socket.timeout:
+                return self.reply(408, {"error": "request body timed out"})
+            except (UnicodeError, RecursionError):
+                return self.reply(400, {"error": "expected representable UTF-8 JSON"})
             except (ValueError, TypeError) as exc:
                 return self.reply(400, {"error": str(exc)})
             except psycopg.Error as exc:

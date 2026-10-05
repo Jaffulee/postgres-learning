@@ -20,3 +20,16 @@ def test_invalid_contract(field, value):
 
 def test_valid_timestamp_is_aware():
     assert validate(event()).tzinfo is not None
+
+
+@pytest.mark.parametrize("payload", [{"value": float("nan")},
+    {"value": float("inf")}, {"nested": ["\x00"]}, {"value": "\ud800"},
+    {1: "non-string key"}])
+def test_unrepresentable_json(payload):
+    with pytest.raises(ValueError):
+        validate({**event(), "payload": payload})
+
+
+def test_nul_identifier():
+    with pytest.raises(ValueError):
+        validate({**event(), "source": "bad\x00source"})

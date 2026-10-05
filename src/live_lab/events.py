@@ -1,11 +1,34 @@
 from datetime import datetime
+import json
 
 from psycopg.types.json import Jsonb
+
+
+def validate_json(value):
+    """Reject values PostgreSQL UTF-8 text/JSONB cannot represent."""
+    try:
+        json.dumps(value, allow_nan=False, ensure_ascii=False).encode("utf-8")
+        def check(item):
+            if isinstance(item, str) and "\x00" in item:
+                raise ValueError("JSON strings cannot contain NUL")
+            if isinstance(item, dict):
+                for key, child in item.items():
+                    if not isinstance(key, str):
+                        raise ValueError("JSON object keys must be strings")
+                    check(key)
+                    check(child)
+            elif isinstance(item, (list, tuple)):
+                for child in item:
+                    check(child)
+        check(value)
+    except (TypeError, UnicodeError, RecursionError) as exc:
+        raise ValueError("expected representable UTF-8 JSON") from exc
 
 
 def validate(event):
     if not isinstance(event, dict):
         raise ValueError("event must be an object")
+    validate_json(event)
     if set(event) != {"source", "event_key", "entity_id", "version", "occurred_at", "payload"}:
         raise ValueError("expected source, event_key, entity_id, version, occurred_at, payload")
     for field in ("source", "event_key", "entity_id"):
