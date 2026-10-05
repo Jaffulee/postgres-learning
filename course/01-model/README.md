@@ -23,12 +23,32 @@ payloads. `timestamptz` represents instants, with display controlled by session 
 Receipt time measures pipeline arrival; event time describes the external occurrence.
 The source sequence governs the projection: clock skew cannot reverse it.
 
-Break in psql (one statement at a time): insert a version of zero or a JSON array
-as payload, supplying all other required fields. Expect check violation `23514`.
-Insert an event with a missing key and observe NOT NULL rather than a Python check.
-Fix by supplying valid fields, not by weakening constraints.
+Break in psql, outside `BEGIN`, one statement at a time:
 
-Design exercise: specify order status transitions, schema_version validation and
+```sql
+\set VERBOSITY verbose
+INSERT INTO course.events(source,event_key,entity_id,version,occurred_at,payload)
+VALUES ('model-lab','invalid-version','example-order',0,now(),'{}');
+INSERT INTO course.events(source,event_key,entity_id,version,occurred_at,payload)
+VALUES ('model-lab','invalid-payload','example-order',1,now(),'[]');
+INSERT INTO course.events(source,entity_id,version,occurred_at,payload)
+VALUES ('model-lab','example-order',1,now(),'{}');
+```
+
+The first two fail with check violation `23514`; the third fails with NOT NULL
+violation `23502`. None inserts a row. Identity sequences may still advance on a
+failed INSERT; IDs are not gapless counters. Fix by supplying valid fields, not
+weakening constraints. Prove the fixed insert without retaining extra lab data:
+
+```sql
+BEGIN;
+INSERT INTO course.events(source,event_key,entity_id,version,occurred_at,payload)
+VALUES ('model-lab','fixed-'||txid_current(),'example-order',1,now(),'{}')
+RETURNING id,version,payload;
+ROLLBACK;
+```
+
+Optional design extension: specify order status transitions, schema_version validation and
 whether unknown fields are retained. Store money as numeric or integer minor units,
 never floating-point approximations. Add a reference table for allowed sources and
 explain its FK cost under ingestion. JSONB does not replace relational constraints.

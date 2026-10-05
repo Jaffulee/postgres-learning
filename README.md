@@ -5,31 +5,34 @@ append-only event history, current state, and reliable outbound API delivery.
 Python makes experiments runnable; explicit SQL keeps database behaviour visible.
 AWS RDS PostgreSQL is the cloud endpoint, with a Python Lambda takeover lab.
 
-**Start with the [course index](course/INDEX.md)** or the
-[setup walkthrough](course/00-setup/README.md).
+**Start here: [your first lab session](course/00-setup/README.md).** It covers
+getting the repository, installing the tools, opening the service terminals and
+checking your first delivered events. Then follow the [course index](course/INDEX.md).
 
-## Quick start
+## Who this course is for
 
-Requires Python 3.12+ and a running Docker engine with Compose v2.
-Run from this repository root. PowerShell:
+You should be comfortable with a terminal, basic Python and SQL `SELECT`, `INSERT`,
+`UPDATE`, tables and keys. PostgreSQL-specific transactions, plans and operations
+are taught through experiments. If SQL is new to you, begin with the
+[official PostgreSQL tutorial](https://www.postgresql.org/docs/18/tutorial.html)
+and the [practice guide](docs/references.md).
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.lock.txt
-python -m pip install --no-deps -e .
-Copy-Item .env.example .env
-docker compose up -d --wait
-live-lab init
-```
+You will build and explain durable ingestion, late/duplicate events, leased
+delivery, slow-query diagnosis and indexing, retention and recovery. The local
+course needs Python 3.12+, Git and Docker with Compose v2; see
+[requirements](docs/requirements.md) before installing anything.
 
-In three activated terminals run `live-lab serve ingest`,
-`live-lab serve receiver`, and `live-lab worker`. In a fourth:
+## Choose your route
 
-```powershell
-live-lab push --count 100 --rate 20
-live-lab sql sql/diagnostics.sql
-```
+- **Local PostgreSQL:** modules 00–10, then the local capstone in 12. No AWS account
+  or existing Lambda application is required.
+- **AWS and Lambda:** complete the local route, then module 11 and the optional
+  cloud/takeover capstone work. Use only an authorised sandbox.
+
+The [index](course/INDEX.md) distinguishes guided exercises from optional extensions
+and explains how to keep your progress and evidence. Setup typically takes 30–60
+minutes once software is installed; allow additional time for Docker installation.
+Later modules can take 2–4 hours including readings, experiments and explanation.
 
 Keep `.env` local. Demo APIs bind to localhost and have no authentication; they
 are learning tools. No AWS resources are created by these commands.

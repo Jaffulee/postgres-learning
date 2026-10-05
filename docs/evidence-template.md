@@ -2,6 +2,11 @@
 
 [Index](../course/INDEX.md)
 
+Copy this template to `artifacts/00-setup.md` (then a new filename for each module).
+Edit your copy; do not overwrite earlier observations. Start with your prediction,
+then fill in actual results and the failure/fix. Fields irrelevant to the module
+can say "not applicable". Use [progress](../docs/progress-template.md) to track sessions.
+
 - Module, UTC date, Git commit and engine version:
 - Hypothesis and prediction:
 - Dataset rows, payload size, distribution, late/duplicate fractions:

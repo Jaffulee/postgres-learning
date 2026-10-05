@@ -13,12 +13,40 @@ Multiple workers use `FOR UPDATE SKIP LOCKED`, not a race-prone SELECT then UPDA
 HTTP occurs after lease commit. Completion includes the UUID lease token.
 
 Break: stop receiver, restart as `live-lab serve receiver --fault 500`. Push one
-event, watch worker output and run diagnostics. Expect HTTP 500, increasing attempts,
-backoff, then `dead` after five failures. Restart receiver with `--fault timeout`
-to explore ambiguous completion: it sleeps six seconds while the worker waits five.
-Restore normal receiver and use the [reviewed replay procedure](../../docs/runbook.md).
+event, watch worker output and run diagnostics. Record the printed `outbox_id` for
+replay. Expect HTTP 500, increasing attempts, backoff, then `dead` after five
+failures. Restore the normal receiver and use the
+[reviewed replay procedure](../../docs/runbook.md) for the identified dead row.
 
-Crash exercise in a scratch database: configure ingest, receiver, example and worker
+Optional timeout extension: restart receiver with `--fault timeout` and push one
+event to explore ambiguous completion. It sleeps six seconds while the worker waits
+five. Restore the normal receiver afterwards and observe retry/deduplication.
+
+## Optional: prepare an isolated crash drill
+
+Stop existing ingest/receiver/worker processes with Ctrl+C first. From an activated
+shell at repository root, create a separate database once:
+
+```powershell
+docker compose exec postgres createdb -U learner live_lab_scratch
+$env:DATABASE_URL='postgresql://learner:learner@127.0.0.1:5432/live_lab_scratch'
+live-lab init
+```
+
+In Bash the environment line is:
+
+```bash
+export DATABASE_URL='postgresql://learner:learner@127.0.0.1:5432/live_lab_scratch'
+```
+
+If `createdb` reports that the database already exists, preserve it and use it;
+do not drop it to repeat the exercise. Use your configured host port if different.
+Repeat the environment-variable assignment in **every** service/command terminal
+after activating its environment. Start ingest and the normal receiver; leave the
+workers stopped. Inspect this database with
+`docker compose exec postgres psql -U learner -d live_lab_scratch`.
+
+Crash exercise: configure ingest, receiver, example and worker
 terminals with the same scratch `DATABASE_URL` (restart services after changing it).
 Stop both workers, leave the normal receiver
 running and push one event. Run `python examples/crash_after_send.py`; the
@@ -36,7 +64,21 @@ the same row becomes delivered with another attempt and still one receipt.
 This demonstrates the database state left by a crash after the send.
 Use [integration tests](../../tests/test_pipeline.py) for stale token fencing.
 
-Ordering exercise: delay one entity event and let a higher version arrive first.
+When finished, stop those services and restore configuration in every terminal:
+
+```powershell
+Remove-Item Env:DATABASE_URL
+```
+
+```bash
+unset DATABASE_URL
+```
+
+These commands resume the original `.env` value; restore a previous explicit
+environment value instead if you had one. Restart services, and use psql's
+`-d live_lab` again. The scratch database remains available for future drills.
+
+Optional ordering extension: delay one entity event and let a higher version arrive first.
 The receipt demo stores both. Design a receiver projection that ignores stale
 versions while still retaining an audit trail. Transport retries do not impose order.
 

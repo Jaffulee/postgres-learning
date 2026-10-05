@@ -1,8 +1,11 @@
 # 12 - Capstone: prove the pipeline under live load
 
-[Previous](../11-rds-lambda/README.md) | [Index](../INDEX.md)
+[Previous: local tests](../10-testing/README.md) | [Optional AWS module](../11-rds-lambda/README.md) | [Index](../INDEX.md)
 
-Prerequisites: modules 01-10; RDS is optional for the first run. Predict the bottleneck
+Prerequisites: modules 00–10. Complete this capstone locally; RDS and an inherited
+Lambda application are optional extensions. This is a learner-built project:
+allow several sessions to implement measurements and recovery evidence beyond
+the guided labs. Predict the bottleneck
 before measuring. Use synthetic data only, with a documented rate and payload size.
 
 Produce a reproducible report containing:
@@ -16,13 +19,22 @@ Produce a reproducible report containing:
    receiver idempotency and prove replay does not double-apply an effect.
 6. Partition/retention proposal based on query access patterns and dedup lifetime.
 7. A tested debugging runbook and backup/restore rehearsal.
-8. For your inherited Lambdas: SQL inventory, one safe refactor, connection budget,
-   multi-database reconciliation plan and staged rollback procedure.
 
 Extend the baseline with a real application projection on the receiver side, including
 version guards and a payload contract. Decide equal-version policy and make it a test.
 Implement retryable SQLSTATE handling without replaying external HTTP inside a retried
 transaction. Add bounded concurrent load generation and percentile measurements.
+
+For receiver and retry starting points, use the optional worked examples in
+[delivery](../05-delivery/README.md) and [concurrency](../04-concurrency/README.md).
+Adapt them and explain the choices; merely running them is not a completed capstone.
+
+Optional AWS/takeover extension: after [module 11](../11-rds-lambda/README.md),
+repeat selected tests in an authorised RDS sandbox and record TLS/roles, connection
+budget, network overhead and restore evidence. If you have inherited Lambdas,
+also produce a SQL inventory, one safe refactor, a multi-database reconciliation
+plan and staged rollback procedure. A learner without an existing application
+can skip the takeover work entirely.
 
 Break one assumption intentionally and show the corrected design. Completion means
 someone else can reproduce the report from commands and evidence, and explain where

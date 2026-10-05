@@ -41,6 +41,13 @@ No Node.js, web framework, ORM, GUI, Terraform or AWS SDK is required.
 `pyproject.toml` declares compatible ranges. `requirements.lock.txt` pins the
 resolved environment including test dependencies; it is a version snapshot,
 not a hash-verified cross-platform lock. Install using the README commands.
+The current lock pins Psycopg and its binary package to `3.3.6`. The
+[Psycopg documentation](https://www.psycopg.org/psycopg3/docs/basic/install.html)
+is rolling and showed `3.3.7.dev1` when checked on 2026-10-05. Use the course's
+tested APIs and avoid examples requiring a newer release. Check your active
+environment with `python -m pip show psycopg psycopg-binary`; both should report
+`3.3.6` after installing this lock. The [reading guide](references.md) maps the
+relevant documentation sections to each module.
 The standard library supplies HTTP, JSON, UUIDs and timing. Pooling is an optional
 exercise: `python -m pip install "psycopg[pool]>=3.3,<4"`.
 Do not add a large pool per Lambda without a connection budget.
