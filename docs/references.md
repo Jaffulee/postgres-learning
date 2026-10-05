@@ -10,6 +10,7 @@ recheck AWS and library guidance when updating deployment versions.
 | Basics | [PostgreSQL tutorial](https://www.postgresql.org/docs/18/tutorial.html) |
 | Integrity | [Constraints](https://www.postgresql.org/docs/18/ddl-constraints.html) |
 | Payloads | [JSON types](https://www.postgresql.org/docs/18/datatype-json.html) |
+| HTTP JSON validation | [Python JSON decoding and non-finite numbers](https://docs.python.org/3/library/json.html) |
 | Isolation | [Concurrency control](https://www.postgresql.org/docs/18/mvcc.html) |
 | Locks | [Explicit locking](https://www.postgresql.org/docs/18/explicit-locking.html) |
 | Load | [COPY](https://www.postgresql.org/docs/18/sql-copy.html) |

@@ -24,6 +24,12 @@ Installers: [Python](https://www.python.org/downloads/),
 [PostgreSQL](https://www.postgresql.org/download/),
 [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
 Native PostgreSQL works too: create `live_lab` and point `DATABASE_URL` to it.
+The walkthrough uses Docker. For native installations, replace
+`docker compose exec postgres psql -U learner -d live_lab` with
+`psql -h 127.0.0.1 -U learner -d live_lab`, using your configured role and port.
+Likewise run `createdb`, `pg_dump` and `pg_restore` directly with host, role and
+port options; create the dedicated `live_lab_test` database for integration tests.
+Docker container file paths in the restore exercise need local equivalents.
 No Node.js, web framework, ORM, GUI, Terraform or AWS SDK is required.
 
 | Python library | Use |

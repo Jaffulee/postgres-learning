@@ -42,6 +42,7 @@ are learning tools. No AWS resources are created by these commands.
 - [Architecture and delivery guarantees](docs/architecture.md)
 - [Existing Lambda pipeline takeover and safe SQL](course/11-rds-lambda/README.md)
 - [Debugging runbook](docs/runbook.md)
+- [Implementation and usability assessment](docs/review.md)
 - [Official documentation and supplementary courses](docs/references.md)
 
 Use the learning loop throughout: **predict -> run -> observe -> explain -> break

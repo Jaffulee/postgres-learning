@@ -21,6 +21,8 @@ production. Concurrent test runs against the same test database are unsupported.
 Test duplicate keys, conflicting content, rollback, stale events, concurrent same-key
 ingestion, distinct worker claims and lease fencing. Read tests before executing.
 The tests assert database invariants, not incidental implementation structure.
+Automated HTTP checks also cover malformed JSON, a stalled partial body, injected
+500 responses and a receipt committed after the sender times out.
 
 | Failure | Evidence to capture | Expected invariant |
 | --- | --- | --- |
@@ -33,7 +35,7 @@ The tests assert database invariants, not incidental implementation structure.
 | deadlock | SQLSTATE 40P01 | rollback + bounded full retry |
 | connection flood | DB sessions | capacity limit, recoverable failure |
 
-HTTP/crash/connection-flood drills are learner experiments, not all automated tests.
+Crash and connection-flood drills remain learner experiments.
 Add application contract tests before refactoring real Lambda SQL. Avoid snapshot
 tests of entire query strings; assert rows, permissions, rollback and error mapping.
 Complete with a failure matrix containing observed results and one regression test

@@ -22,6 +22,9 @@ and are delivered, but cannot overwrite higher-version current state. Equal vers
 with different keys currently keep the first projection: the takeover lab asks you
 to choose and enforce an explicit policy. Payloads carry a schema version by convention;
 the baseline validates object shape, not business payload fields.
+Malformed encodings, excessive nesting, non-finite numbers, NUL and unsupported
+Unicode strings return HTTP 400 before database access. Request reads have a
+10-second socket inactivity timeout and return HTTP 408 if the body stalls.
 
 Workers commit a 30-second lease before a five-second HTTP attempt. `SKIP LOCKED`
 allows competing workers to claim different rows. UUID tokens fence completion so

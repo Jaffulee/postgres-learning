@@ -9,7 +9,7 @@ Validation date: 2026-10-05. Python 3.14 on Windows; dependency versions in
   partition uniqueness and RDS connection requirements.
 - Independent implementation review checked SQL/transactions and lease fencing.
   Fixes include unique simulator entities per run, version metadata in deliveries,
-  HTTP status diagnostics, stale completion logging and a stable BRIN cutoff.
+  HTTP status diagnostics and stale completion logging.
 - Independent course review checked links and runnable instructions. Fixes include
   repeatable safe-SQL examples, separate unit-only commands, pagination data volume
   and a concrete backup/restore exercise.
@@ -33,3 +33,35 @@ start to restart it. No persistent API/worker processes are left running.
 
 RDS networking/TLS, real Lambda packaging, cloud restore and large-scale saturation
 tests require a learner's authorised sandbox and are not validated by local tests.
+
+## Review validation, 2026-10-05
+
+The follow-up [assessment](review.md) corrected the benchmark cutoff and hardened
+the HTTP contract. The final suite passed **22 tests**: 14 unit checks and eight
+PostgreSQL/HTTP integration checks, with no skips. Integration fixtures operated
+only on `live_lab_test`. New checks cover invalid JSON values/encoding/nesting,
+partial-body inactivity timeout, HTTP 500 and ambiguous timeout completion.
+Independent reviewers checked the changes; the implementation reviewer also ran
+the 14 unit checks separately.
+
+Executed every repository script against a new `review_20261005_smoke` database:
+
+- CLI `init` twice (preserved existing objects), both `serve` modes, `push`,
+  `worker --once`, `generate` (10,000 rows, 1,000-row batches) and `sql`.
+- All three examples: ingestion, safe SQL and crash after send.
+- All five SQL files: schema, benchmark, read events, partitions and diagnostics.
+- Markdown link checker; Python compilation of source/examples/scripts; pip check
+  and CLI help also passed.
+
+The pipeline smoke run ended with six events, six delivered outbox rows and six
+receipts. The crash example committed a receipt without acknowledging; expiring
+its scratch lease then reclaiming it retained one receipt for that delivery key.
+Standalone VACUUM succeeded. This is bounded execution coverage, not exhaustive
+verification of every interactive failure exercise or a performance benchmark.
+Backup/restore results above are from the earlier validation and were not rerun
+for these changes. Native PostgreSQL commands and RDS/Lambda were not executed.
+
+The scratch database is retained with synthetic data. API processes were stopped
+by the harness. The Compose database is stopped after review with its volume
+retained; no learner database was reset. An ignored local harness remains in
+`artifacts/review_smoke.py` as execution evidence, not a repeatable test fixture.

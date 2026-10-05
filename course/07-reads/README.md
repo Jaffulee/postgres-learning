@@ -6,6 +6,9 @@ Prerequisite: at least 100,000 generated measurements for two 50-row pages per e
 (`live-lab generate --rows 100000`). Predict the plan for one entity's latest 50
 rows before adding an index. Run `live-lab sql sql/benchmark.sql`; record estimates,
 actual rows, buffers, timings and index sizes before/after the B-tree.
+The BRIN range uses the last tenth of the dataset's timestamp span, so it remains
+useful after a pause between labs. Record the span and selected row count; a chosen
+plan is evidence to explain, not a guaranteed index scan.
 Reruns retain indexes; a true baseline requires a fresh scratch table/database.
 
 Read a second page in psql, substituting the last row's cursor values:

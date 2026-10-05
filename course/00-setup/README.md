@@ -7,7 +7,16 @@ Predict which process owns the SQL execution and what remains after Python exits
 
 Follow the root [quick start](../../README.md). If PowerShell activation is blocked,
 use `.\.venv\Scripts\python.exe -m live_lab.cli` instead of `live-lab` without
-changing system policy. On macOS/Linux use `source .venv/bin/activate` and
+changing system policy. Install into the environment without activation using:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock.txt
+.\.venv\Scripts\python.exe -m pip install --no-deps -e .
+.\.venv\Scripts\python.exe -m live_lab.cli init
+```
+
+Run the copy/configuration and Docker startup steps before `init`.
+On macOS/Linux use `source .venv/bin/activate` and
 `cp .env.example .env`; other commands are identical.
 
 Inspect the engine:

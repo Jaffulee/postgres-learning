@@ -18,9 +18,22 @@ backoff, then `dead` after five failures. Restart receiver with `--fault timeout
 to explore ambiguous completion: it sleeps six seconds while the worker waits five.
 Restore normal receiver and use the [reviewed replay procedure](../../docs/runbook.md).
 
-Crash exercise in a scratch database: call `claim(conn)` from a Python shell, send
-its envelope with the same delivery key, then exit without calling `finish`.
-After 30 seconds a worker reclaims it. Expect one receipt despite repeated HTTP.
+Crash exercise in a scratch database: configure ingest, receiver, example and worker
+terminals with the same scratch `DATABASE_URL` (restart services after changing it).
+Stop both workers, leave the normal receiver
+running and push one event. Run `python examples/crash_after_send.py`; the
+[example](../../examples/crash_after_send.py) commits the lease and sends its
+envelope but deliberately omits `finish`. Record the printed event/outbox IDs.
+In psql inspect the rows, substituting those IDs:
+
+```sql
+SELECT status,attempts,lease_until FROM course.outbox WHERE id=YOUR_OUTBOX_ID;
+SELECT delivery_key FROM course.receipts WHERE delivery_key='event-YOUR_EVENT_ID';
+```
+
+Expect a pending leased row and one receipt. After 30 seconds restart one worker;
+the same row becomes delivered with another attempt and still one receipt.
+This demonstrates the database state left by a crash after the send.
 Use [integration tests](../../tests/test_pipeline.py) for stale token fencing.
 
 Ordering exercise: delay one entity event and let a higher version arrive first.
