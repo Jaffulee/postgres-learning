@@ -65,3 +65,14 @@ The scratch database is retained with synthetic data. API processes were stopped
 by the harness. The Compose database is stopped after review with its volume
 retained; no learner database was reset. An ignored local harness remains in
 `artifacts/review_smoke.py` as execution evidence, not a repeatable test fixture.
+
+## Continuous integration added, 2026-10-05
+
+The CI workflow provisions a disposable PostgreSQL 18 service for each Python
+3.12/3.14 job and runs the full suite, navigation, compilation, dependency and CLI
+checks. Configuration was checked against
+[GitHub's PostgreSQL service guide](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers)
+and the official [checkout](https://github.com/actions/checkout) and
+[setup-python](https://github.com/actions/setup-python) guidance on this date.
+Local equivalent checks pass on Windows/Python 3.14. The GitHub-hosted workflow
+has not been executed yet; Python 3.12/Linux validation awaits its first run.

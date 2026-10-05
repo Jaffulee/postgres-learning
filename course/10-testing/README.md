@@ -23,6 +23,9 @@ ingestion, distinct worker claims and lease fencing. Read tests before executing
 The tests assert database invariants, not incidental implementation structure.
 Automated HTTP checks also cover malformed JSON, a stalled partial body, injected
 500 responses and a receipt committed after the sender times out.
+The [CI workflow](../../.github/workflows/checks.yml) runs these checks on Python
+3.12 and 3.14 with a disposable PostgreSQL 18 service. Each job creates its own
+test database; CI never connects to your local database or AWS.
 
 | Failure | Evidence to capture | Expected invariant |
 | --- | --- | --- |
