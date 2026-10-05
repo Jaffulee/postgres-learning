@@ -3,6 +3,12 @@
 This repository is a PostgreSQL-first interactive course for append-heavy API
 ingestion and application delivery, with AWS RDS PostgreSQL as its cloud target.
 
+- Work on feature branches for improvements and fixes; do not commit or push
+  directly to `main`. Commit frequently in focused, validated increments.
+- Push feature branches and open GitHub pull requests with the problem, change,
+  test evidence and limitations. Leave merging to the user unless explicitly
+  authorised. If PR creation is unavailable, report that and provide a compare link.
+
 - Read `course/PLAN.md` and `course/INDEX.md` before changing course structure.
 - Keep SQL explicit, transaction boundaries visible, and labs runnable locally.
 - Every module needs prerequisites, commands, predicted/observed results, failure
