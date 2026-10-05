@@ -78,7 +78,7 @@ def main():
             print(json.dumps({"rows": args.rows, "seconds": time.perf_counter() - start}))
     else:
         path = Path("sql/001_schema.sql") if args.command == "init" else args.file
-        # Lab files may contain VACUUM and explicit transaction control.
+        # One query message per file. Use psql for VACUUM/mixed transaction scripts.
         with connect() as conn:
             conn.autocommit = True
             with conn.cursor() as cursor:

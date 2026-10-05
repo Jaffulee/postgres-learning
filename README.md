@@ -19,7 +19,7 @@ python -m venv .venv
 python -m pip install -r requirements.lock.txt
 python -m pip install --no-deps -e .
 Copy-Item .env.example .env
- docker compose up -d --wait
+docker compose up -d --wait
 live-lab init
 ```
 

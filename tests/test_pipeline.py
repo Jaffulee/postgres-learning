@@ -3,6 +3,13 @@ from datetime import datetime, timezone
 import os
 from pathlib import Path
 import uuid
+import json
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
 
 from dotenv import load_dotenv
 from psycopg.conninfo import conninfo_to_dict
@@ -10,7 +17,7 @@ import pytest
 
 from live_lab.db import connect
 from live_lab.events import ingest
-from live_lab.worker import claim, finish
+from live_lab.worker import claim, finish, deliver_once
 
 load_dotenv()
 pytestmark = pytest.mark.integration
@@ -102,3 +109,56 @@ def test_backoff_and_exhaustion(database):
         with conn.transaction():
             assert conn.execute("SELECT status,attempts FROM course.outbox").fetchone() == ("dead", 5)
         assert claim(conn) is None
+
+
+def test_http_push_and_idempotent_receiver(database, monkeypatch):
+    # Real HTTP processes, synthetic events, random local ports, guaranteed cleanup.
+    ports = []
+    for _ in range(2):
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            ports.append(sock.getsockname()[1])
+    env = {**os.environ, "DATABASE_URL": database}
+    processes = []
+    try:
+        for mode, port in zip(("ingest", "receiver"), ports):
+            process = subprocess.Popen([sys.executable, "-m", "live_lab.cli", "serve", mode,
+                "--port", str(port)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            processes.append(process)
+            for _ in range(100):
+                if process.poll() is not None:
+                    pytest.fail(process.stderr.read().decode())
+                try:
+                    with socket.create_connection(("127.0.0.1", port), timeout=0.1):
+                        break
+                except OSError:
+                    time.sleep(0.05)
+            else:
+                pytest.fail("HTTP server did not start")
+        value = event()
+        def post(port, path, body, headers=None):
+            request = urllib.request.Request(f"http://127.0.0.1:{port}/{path}",
+                data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **(headers or {})})
+            with urllib.request.urlopen(request, timeout=10) as response:
+                return json.load(response)
+        assert post(ports[0], "events", value)["created"] is True
+        assert post(ports[0], "events", value)["created"] is False
+        with pytest.raises(urllib.error.HTTPError) as failure:
+            post(ports[0], "events", {**value, "payload": {"changed": True}})
+        assert failure.value.code == 400
+        monkeypatch.setenv("DELIVERY_URL", f"http://127.0.0.1:{ports[1]}/receive")
+        with connect(database) as conn:
+            assert deliver_once(conn)
+            with conn.transaction():
+                row = conn.execute("SELECT event_id,status FROM course.outbox").fetchone()
+                assert row[1] == "delivered"
+                envelope = conn.execute("SELECT payload FROM course.receipts").fetchone()[0]
+                assert envelope["entity_id"] == value["entity_id"]
+                assert envelope["version"] == 1
+            assert post(ports[1], "receive", envelope, {"Idempotency-Key": f"event-{row[0]}"})["created"] is False
+            with conn.transaction():
+                assert conn.execute("SELECT count(*) FROM course.receipts").fetchone()[0] == 1
+    finally:
+        for process in processes:
+            process.terminate()
+            process.communicate(timeout=10)

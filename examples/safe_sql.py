@@ -16,7 +16,7 @@ def select_entity(conn, table, entity_id):
 
 
 if __name__ == "__main__":
-    entity = "O'Reilly; DROP TABLE course.events; --"
+    entity = "O'Reilly; DROP TABLE course.events; -- " + uuid.uuid4().hex
     event = {"source": "safe-sql", "event_key": uuid.uuid4().hex,
              "entity_id": entity, "version": 1,
              "occurred_at": datetime.now(timezone.utc).isoformat(), "payload": {}}
