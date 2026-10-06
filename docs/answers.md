@@ -35,4 +35,8 @@ Official guidance checked **2026-10-06**: [INSERT / ON CONFLICT](https://www.pos
 [transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html),
 [Psycopg parameters](https://www.psycopg.org/psycopg3/docs/basic/params.html),
 and [partitioning](https://www.postgresql.org/docs/18/ddl-partitioning.html).
+Also checked [multicolumn indexes](https://www.postgresql.org/docs/18/indexes-multicolumn.html),
+[vacuum](https://www.postgresql.org/docs/18/routine-vacuuming.html),
+[RDS TLS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html)
+and [Lambda/RDS connections](https://docs.aws.amazon.com/lambda/latest/dg/services-rds.html).
 Script behaviour and example outputs were checked against this repository's code.

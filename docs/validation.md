@@ -2,6 +2,33 @@
 
 [Index](../course/INDEX.md)
 
+## Course explanations and answer checkpoints, 2026-10-06
+
+Documentation changes add a [script guide](script-guide.md), an
+[answer sheet](answers.md) and 44 question/expected-answer pairs across all 13
+modules. An independent reviewer checked scripts, commands, expected counts,
+transaction boundaries and learning outcomes. The review corrected a distinction:
+a crash without acknowledgment waits for lease expiry; a handled HTTP timeout
+clears the lease and schedules retry backoff.
+
+Local validation on Windows/Python 3.14:
+
+- `python -m pytest -ra`: **14 passed, 16 skipped**. `TEST_DATABASE_URL` is not
+  configured and the Docker engine is unavailable, so PostgreSQL/HTTP integration
+  checks and database-backed script execution were not rerun for this change.
+  A pytest cache-write warning occurred during simultaneous reviewer checks;
+  assertions passed. Earlier database validation below is historical evidence.
+- `python scripts/check_links.py`: relative Markdown file links resolve. The
+  reviewer separately checked all 13 answer-section targets because this checker
+  does not validate heading fragments.
+- `git diff --check`: passed. Source code, SQL and dependencies are unchanged.
+- Official INSERT, isolation, parameter binding, partitioning, multicolumn-index,
+  vacuum and RDS/Lambda TLS/connection guidance was checked against publisher
+  documentation on this date; linked guidance appears in the modules and answers.
+
+Expected answers describe code behaviour, not new runtime observations. No learner
+database was reset and no AWS resources were created.
+
 Validation date: 2026-10-05. Python 3.14 on Windows; dependency versions in
 `requirements.lock.txt`. No AWS resources or external application APIs are touched.
 
