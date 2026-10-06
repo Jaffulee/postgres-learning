@@ -185,3 +185,34 @@ Complete when you can identify the four processes, observe committed rows, expla
 duplicate counts and reconnect without deleting data. Save evidence and start
 [module 01](../01-model/README.md). The [index](../INDEX.md) explains progress
 tracking; [assigned reading](../../docs/references.md) explains what to read next.
+
+## Questions and expected answers
+
+Use the [script guide](../../docs/script-guide.md) to follow commands through
+[cli.py](../../src/live_lab/cli.py), the [HTTP server](../../src/live_lab/server.py)
+and the [worker](../../src/live_lab/worker.py). The
+[verification SQL](../../sql/verify_pipeline.sql) counts this run rather than all
+previous data. The [answer sheet](../../docs/answers.md) collects these checkpoints.
+
+**Question:** Which processes do the work, and what survives Python exiting?
+
+**Expected answer:** The simulator sends requests; ingestion validates and asks
+PostgreSQL to commit history, state and delivery work. The worker sends queued
+events to the receiver, which commits receipts in PostgreSQL. Committed rows
+survive those Python processes exiting and normal container stops because the
+database uses a persistent volume. An uncommitted transaction does not survive.
+
+**Question:** Why do 15 requests produce ten events and ten receipts?
+
+**Expected answer:** Five requests repeat an existing source/key and identical
+content. Ingestion returns the existing event ID without another outbox row.
+After delivery drains, ten unique events produce ten unique receipt keys.
+Receipts can lag while the worker runs; inspect this run's verification counts.
+
+**Question:** Why is a database outage an HTTP failure, and why is the later push
+not a retry of the failed event?
+
+**Expected answer:** Ingestion cannot claim durable success without a database
+commit, so an unavailable database produces 503. A fresh simulator invocation
+creates fresh keys. A real producer would keep the original body/key and retry
+it after recovery, allowing the database to detect a previously committed event.
