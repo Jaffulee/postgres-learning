@@ -40,6 +40,8 @@ are learning tools. No AWS resources are created by these commands.
 ## Navigation
 
 - [Full course and completion checklist](course/INDEX.md)
+- [Example scripts: actions, output and prerequisites](docs/script-guide.md)
+- [Questions and expected answers](docs/answers.md)
 - [Implementation plan](course/PLAN.md)
 - [Required software, libraries and version policy](docs/requirements.md)
 - [Architecture and delivery guarantees](docs/architecture.md)

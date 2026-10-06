@@ -2,6 +2,12 @@
 
 [Repository home](../README.md) | [Plan](PLAN.md) | [References](../docs/references.md)
 
+Use the [script guide](../docs/script-guide.md) to see what each Python/SQL example
+does, what it changes and how to interpret its output. The
+[answer sheet](../docs/answers.md) links to questions and expected answers in every
+module. Compare your reasoning after making a prediction; still record your own
+observed results and investigate differences.
+
 Start with [your first lab session](00-setup/README.md). You need basic Python,
 terminal use and SQL table/SELECT/INSERT/UPDATE concepts. SQL beginners should first
 complete the [official tutorial](https://www.postgresql.org/docs/18/tutorial.html).
