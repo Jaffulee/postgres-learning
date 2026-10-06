@@ -7,6 +7,11 @@ Edit your copy; do not overwrite earlier observations. Start with your predictio
 then fill in actual results and the failure/fix. Fields irrelevant to the module
 can say "not applicable". Use [progress](../docs/progress-template.md) to track sessions.
 
+Use the [answer sheet](../docs/answers.md) to compare your reasoning and the
+[script guide](../docs/script-guide.md) to identify each command's inputs and
+side effects. Expected answers are predictions, not observed evidence: record
+what actually happened, including differences, skipped checks and your explanation.
+
 - Module, UTC date, Git commit and engine version:
 - Hypothesis and prediction:
 - Dataset rows, payload size, distribution, late/duplicate fractions:

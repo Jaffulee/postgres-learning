@@ -107,9 +107,11 @@ how audit and business state can commit together. See the
 **Question:** What happens if the receiver commits but the worker dies before
 acknowledging, or the HTTP response times out?
 
-**Expected answer:** The sender cannot infer that the remote commit failed. The
-outbox row remains pending; after its lease expires it can be claimed and sent
-again with the same delivery key. The baseline receiver retains one receipt because
+**Expected answer:** The sender cannot infer that the remote commit failed. After
+a crash without acknowledgment, the pending row can be reclaimed when its lease
+expires. A caught timeout instead calls `finish` with an error, clears the lease
+and schedules a retry after backoff. Both paths send the same delivery key again.
+The baseline receiver retains one receipt because
 that key is unique. A business receiver must commit deduplication and its effect
 together to prevent applying the effect twice. This is at-least-once transport;
 it is not a guarantee of exactly-once HTTP effects. The timeout drill can commit a

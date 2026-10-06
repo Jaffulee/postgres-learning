@@ -59,6 +59,9 @@ and run VACUUM separately outside `BEGIN`.
   checks retry and receiver demonstrations; [test_validation.py](../tests/test_validation.py)
   checks invalid input without a database. Follow [module 10](../course/10-testing/README.md)
   before running integration tests: their dedicated test database is truncated.
+- [check_links.py](../scripts/check_links.py), run as `python scripts/check_links.py`,
+  checks relative Markdown file paths without a database. It does not validate
+  external URLs or heading fragments; follow answer links to check their targets.
 
 Reading a script does not require executing it. For AWS and capstone exercises,
 the baseline provides building blocks, not a deployment or a finished load tester.
