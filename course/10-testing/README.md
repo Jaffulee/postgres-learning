@@ -47,3 +47,36 @@ Add application contract tests before refactoring real Lambda SQL. Avoid snapsho
 tests of entire query strings; assert rows, permissions, rollback and error mapping.
 Complete with a failure matrix containing observed results and one regression test
 for an existing pipeline bug. Read [pytest](https://docs.pytest.org/en/stable/).
+
+## Questions and expected answers
+
+Read [test_pipeline.py](../../tests/test_pipeline.py) for database/HTTP invariants,
+[test_worked_examples.py](../../tests/test_worked_examples.py) for retry/projection
+examples, and [test_validation.py](../../tests/test_validation.py) for unit checks.
+See the [script guide](../../docs/script-guide.md) and
+[answer sheet](../../docs/answers.md).
+
+**Question:** What should a test assert when an HTTP result is ambiguous?
+
+**Expected answer:** A timeout alone cannot establish whether the receiver committed.
+Inspect durable receipts, outbox attempts/status and replay behaviour. Assert that
+repeated delivery with the same identity does not add another receipt/effect. Also
+test that stale lease tokens cannot acknowledge a row reclaimed under a new token.
+These check correctness boundaries rather than only response text or SQL strings.
+
+**Question:** What is a useful regression test for this pipeline?
+
+**Expected answer:** Pick a concrete failure and assert its persisted outcome. For
+example, send the same source/key with a changed payload, expect rejection, and
+verify the original history/payload and single outbox remain. Another example is
+late version 1 after version 2: both events remain but state stays at 2. Identify
+what bug your additional test catches and avoid merely copying an existing assertion.
+Use synthetic inputs and the dedicated test database, whose fixtures truncate data.
+
+**Question:** How should skipped or unattempted failure drills appear in the matrix?
+
+**Expected answer:** Record them as skipped or not run, with the reason. An expected
+invariant is a prediction, not evidence that you observed it. A unit-only pass does
+not demonstrate database/HTTP integration correctness. Keep commands, actual counts,
+SQLSTATEs and test results alongside expectations, and never point destructive
+integration fixtures at the main course database.

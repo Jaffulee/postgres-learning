@@ -50,3 +50,39 @@ maintenance. Keep unacknowledged events/outbox dependencies through recovery win
 Complete with a partition schedule, late-event policy, dedup lifetime and recovery
 story. Partitioning is justified by measured pruning/maintenance benefit, not row
 count alone. Read [partitioning](https://www.postgresql.org/docs/18/ddl-partitioning.html).
+
+## Questions and expected answers
+
+[partition_lab.sql](../../sql/partition_lab.sql) creates separate history and two
+monthly partitions; it appends 10,000 rows each run without changing the pipeline.
+See the [script guide](../../docs/script-guide.md) and
+[answer sheet](../../docs/answers.md).
+
+**Question:** Why does the October query skip November, and how should missing
+partitions be prevented?
+
+**Expected answer:** The query's timestamp bounds exclude November's range, so
+partition pruning can leave only October in the plan. Check the actual plan. An
+arrival outside all existing ranges fails (`23514` in this exercise). Schedule
+creation ahead of the next boundary, monitor that future ranges exist, and alert
+on routing failures. Receipt-time partitions simplify arrival routing; event-time
+partitions need a policy for late events and clock skew. A default partition avoids
+some insert failures but needs monitoring and cleanup before attaching new ranges.
+
+**Question:** Why is `(received_at,event_key)` not enough to deduplicate retries?
+
+**Expected answer:** A retry with a changed receipt timestamp can use the same key
+in a different partition. Uniqueness including that timestamp therefore does not
+protect the original global identity. A separate unpartitioned registry can enforce
+source/key identity and compare stored content across partitions. Retain it for a
+documented replay horizon; deleting a registry entry allows that identity to be
+accepted again. Define what happens to older replays rather than promising permanent
+duplicate protection after deleting the evidence.
+
+**Question:** Is detaching a partition the same as deleting its rows?
+
+**Expected answer:** No. A detached table remains independently queryable but no
+longer appears through the parent. Export and verify its data before any deletion,
+and retain information needed by outbox/FK dependencies and recovery windows.
+Compare maintenance locks and time with batched DELETE in a scratch dataset;
+`DETACH CONCURRENTLY` has restrictions and is not a promise of lock-free maintenance.

@@ -95,3 +95,49 @@ assertion. Fix by restoring it. Each run uses a new synthetic entity.
 
 Complete when you can explain at-least-once effects, lease expiry, retry exhaustion,
 idempotent receivers and safe replay. Read [SELECT locking](https://www.postgresql.org/docs/18/sql-select.html).
+
+## Questions and expected answers
+
+Read [worker.py](../../src/live_lab/worker.py) in `claim` -> `deliver_once` ->
+`finish` order. The [crash script](../../examples/crash_after_send.py) omits the
+last step; the [receiver projection](../../examples/receiver_projection.py) shows
+how audit and business state can commit together. See the
+[script guide](../../docs/script-guide.md) and [answer sheet](../../docs/answers.md).
+
+**Question:** What happens if the receiver commits but the worker dies before
+acknowledging, or the HTTP response times out?
+
+**Expected answer:** The sender cannot infer that the remote commit failed. After
+a crash without acknowledgment, the pending row can be reclaimed when its lease
+expires. A caught timeout instead calls `finish` with an error, clears the lease
+and schedules a retry after backoff. Both paths send the same delivery key again.
+The baseline receiver retains one receipt because
+that key is unique. A business receiver must commit deduplication and its effect
+together to prevent applying the effect twice. This is at-least-once transport;
+it is not a guarantee of exactly-once HTTP effects. The timeout drill can commit a
+receipt after the sender has stopped waiting.
+
+**Question:** Do `SKIP LOCKED`, lease tokens and event versions solve the same problem?
+
+**Expected answer:** No. Row locking plus `SKIP LOCKED` lets workers claim different
+available rows without waiting on each other. A committed lease reserves work while
+HTTP runs without an open database transaction. Its token prevents a worker whose
+row has been reclaimed under a new token from acknowledging the new owner's work.
+Neither enforces per-entity delivery order; source version guards protect current
+state when messages arrive out of order.
+
+**Question:** What happens after repeated 500 responses, and what makes replay safe?
+
+**Expected answer:** Completed failed attempts schedule delays and leave the row
+pending until the fifth failed attempt marks it dead. Restore the receiver, inspect
+the identified row and error, then use the runbook's reviewed replay procedure.
+Keep the same event/delivery identity so a prior remote success can be deduplicated.
+Do not create a new identity merely to bypass duplicate protection.
+
+**Question:** Why does the projection example end with two audit rows and version 2?
+
+**Expected answer:** Versions 2 and 1 are distinct events, so both enter the audit.
+Only a greater version can update state, leaving version 2 current. An identical
+retry adds nothing and a conflicting same-key retry raises an error. Removing the
+guard lets late version 1 rewind state, causing the demonstration's assertion to
+fail. Equal versions with different keys retain the first projection.

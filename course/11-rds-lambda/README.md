@@ -123,3 +123,48 @@ tests, a multi-database failure plan and an RDS restore checklist. Read
 [Lambda/RDS](https://docs.aws.amazon.com/lambda/latest/dg/services-rds.html),
 [Psycopg parameters](https://www.psycopg.org/psycopg3/docs/basic/params.html) and
 [RDS SSL](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/PostgreSQL.Concepts.General.SSL.html).
+
+## Questions and expected answers
+
+[events.py](../../src/live_lab/events.py) supplies the ingestion transaction;
+[safe_sql.py](../../examples/safe_sql.py) supplies value/identifier examples for
+an adapter. [001_schema.sql](../../sql/001_schema.sql) is migration input, not a
+runtime Lambda task. There is no bundled AWS provisioning or Lambda deployment
+script. See the [script guide](../../docs/script-guide.md) and
+[answer sheet](../../docs/answers.md).
+
+**Question:** What should TLS and role checks demonstrate?
+
+**Expected answer:** The connection should verify the RDS hostname against the CA
+bundle, and the session query should report SSL plus the intended runtime role.
+Encrypted transport alone does not demonstrate hostname verification. Runtime roles
+need the listed object permissions, not schema ownership or migration privileges.
+Test both a permitted operation and an operation that should be denied in the
+authorised sandbox; successful owner access does not prove least privilege.
+
+**Question:** How do we calculate a connection budget rather than guess pool size?
+
+**Expected answer:** Sum peak concurrent invocations times connections per invocation
+for every function/service, then reserve operational/migration headroom. For example,
+two functions limited to 20 concurrent invocations with two connections each can
+consume 80 connections before other clients. Compare this estimate with the actual
+database limit and sessions. This is an example calculation, not a recommended
+RDS setting. Bound concurrency and measure any proxy/pool's session behaviour.
+
+**Question:** When may a Lambda return ingestion success, and how should it recover
+from a lost connection around commit?
+
+**Expected answer:** Return success only after the outer transaction commits.
+`ingest` can run inside that explicit adapter transaction; its return alone is not
+the commit boundary. If the commit response is lost, reconnect and replay the same
+identity/content so a previously committed event is detected. Reused connections
+must be usable and free of aborted/open transactions; reuse is an optimization,
+not a correctness guarantee. Do not put HTTP effects inside a retried transaction.
+
+**Question:** Are commits on two databases atomic together?
+
+**Expected answer:** No. If DB A commits and DB B fails, A's data remains committed.
+Persist an outbox intent with A's write, apply it idempotently to B through an inbox,
+and reconcile unfinished work. Test failure between commits and recovery. Record
+that partial state explicitly instead of treating two successful local commits as
+a cross-database atomic transaction.

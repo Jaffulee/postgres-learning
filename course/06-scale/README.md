@@ -72,3 +72,38 @@ Complete the core lab with an evidence table comparing the two 10k batch runs an
 an explanation of batch rollback. Add volume/read-pressure evidence only for the
 optional extensions you attempt.
 Read [COPY](https://www.postgresql.org/docs/18/sql-copy.html).
+
+## Questions and expected answers
+
+The `generate` branch in [cli.py](../../src/live_lab/cli.py) creates measurements,
+then opens one transaction and COPY stream per batch. It creates no outbox work.
+[diagnostics.sql](../../sql/diagnostics.sql) reports relation sizes. See the
+[script guide](../../docs/script-guide.md) and [answer sheet](../../docs/answers.md).
+
+**Question:** Why compare batch sizes, and is a larger batch always better?
+
+**Expected answer:** Larger batches amortize transaction/commit overhead across
+more rows. They also make each rollback and retry larger and can increase latency
+and resource pressure. COPY still generates WAL for durable logged tables; batching
+does not make that cost disappear. Measure elapsed time and growth rather than
+assuming a fixed speedup or WAL reduction. The generator produces rows one at a
+time, so memory does not grow with the requested total.
+
+**Question:** Why does the bad COPY batch leave two rows, and where should an import
+checkpoint advance?
+
+**Expected answer:** The first batch committed rows 1 and 2. The second transaction
+fails while reading `bad-integer`, so rolling it back discards row 3 as well. A real
+import advances its durable checkpoint only after the corresponding batch commits
+(ideally atomically with imported rows). Restart from the last committed checkpoint,
+preserve source keys and make replays idempotent if the commit outcome is ambiguous.
+Generating fresh keys on restart would turn retries into extra rows.
+
+**Question:** What can these timings tell us about API ingestion performance?
+
+**Expected answer:** They measure storage generation through COPY, not HTTP parsing,
+validation, event deduplication, projection updates or delivery. Both 10k runs append
+data, so note dataset growth and cache state. Fairer comparisons use equivalent
+scratch datasets and the same row count/constraints. Mixed-load measurements need
+bounded concurrent clients and observed throughput/latency; the sequential paced
+`push` command is a functional simulator, not a saturation benchmark.

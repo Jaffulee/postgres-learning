@@ -134,3 +134,48 @@ Official PostgreSQL 18 guidance verified **2026-10-05**:
 
 Use [PostgreSQL Exercises](https://pgexercises.com/) for supplementary filtering
 and sorting practice before interpreting the plans here.
+
+## Questions and expected answers
+
+[index_optimization.sql](../../sql/index_optimization.sql) labels the before/after
+plans and prints results from a fresh temporary dataset.
+[benchmark.sql](../../sql/benchmark.sql) instead changes persistent measurements
+indexes. See the [script guide](../../docs/script-guide.md) and
+[answer sheet](../../docs/answers.md).
+
+**Question:** What work does the feed index remove, and why is an entity-only index
+an incomplete fix?
+
+**Expected answer:** The leading entity column narrows the scan to matching rows;
+timestamp and ID columns supply the requested newest-first order. The query can
+stop after 50 rows. An entity-only index can find the 100 matches but still needs
+to sort them. The initial plan usually scans/filter-removes many unrelated rows
+and sorts. Save your actual plans: a particular scan or millisecond speedup is
+not an acceptance requirement. `EXPLAIN ANALYZE` executes the query but prints the
+plan; the last SELECT prints the 50 actual results.
+
+**Question:** What does the faster read cost on writes?
+
+**Expected answer:** The index consumes disk and must reflect inserts/deletes and
+relevant updates, adding maintenance, WAL and I/O work. Measure write rates and
+relation sizes with equivalent scratch datasets. A useful index is justified by
+the workload; indexing every field automatically can make ingestion more costly.
+
+**Question:** Why does a keyset cursor include both timestamp and ID, and can it
+serve as a reliable change stream by itself?
+
+**Expected answer:** The unique ID breaks timestamp ties, so the next-page comparison
+does not discard equally timed rows. It seeks past the cursor instead of counting
+through a deep OFFSET. Concurrent arrivals/backfills and commits can still change
+what a live traversal sees; a largest-seen ID is not commit ordering. Reliable
+change capture needs a protocol such as logical decoding or reconciliation.
+
+**Question:** When might BRIN or a JSON expression index help?
+
+**Expected answer:** BRIN summarizes physical page ranges, is small and lossy, and
+works best when timestamps correlate with physical order; matching ranges require
+row rechecks. A JSON expression filter is a different access pattern from the typed
+entity feed and may need its own justified expression index or a typed hot column.
+Inspect actual selectivity, buffers and plans; small tables or broad queries can
+reasonably use sequential scans. A covering index also needs visibility-map support
+to avoid heap reads, and including large payloads increases storage/write costs.

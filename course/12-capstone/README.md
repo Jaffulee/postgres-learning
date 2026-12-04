@@ -43,3 +43,41 @@ atomicity ends. Do not claim production readiness solely because the demo passes
 Read [references](../../docs/references.md) and use the
 [evidence template](../../docs/evidence-template.md). Submit results as a local
 Markdown report in `artifacts/` or a sanitised committed report of your choosing.
+
+## Questions and expected answers
+
+Start from [ingestion.py](../../examples/ingestion.py),
+[transaction_retry.py](../../examples/transaction_retry.py),
+[receiver_projection.py](../../examples/receiver_projection.py) and the isolated
+[crash drill](../05-delivery/README.md). Use
+[verify_pipeline.sql](../../sql/verify_pipeline.sql) for exact simulator-run counts
+and [diagnostics.sql](../../sql/diagnostics.sql) for queue/session evidence. The
+[script guide](../../docs/script-guide.md) explains their scope and side effects;
+the [answer sheet](../../docs/answers.md) collects reasoning checkpoints.
+
+**Question:** What is the expected bottleneck and acceptable latency?
+
+**Expected answer:** There is no fixed answer. State a prediction, define a latency
+objective and measure throughput, read percentiles, errors, queue age and resource
+use under a documented workload. If push traffic is paced below capacity, its rate
+limit may dominate the result. Compare equivalent datasets and change one variable
+at a time; use observed evidence to revise the prediction. Bundled demonstrations
+do not already supply the capstone's concurrent load/percentile measurements.
+
+**Question:** What evidence proves ordering and duplicate effects are handled?
+
+**Expected answer:** Deliver a newer version before an older one and verify both
+audit entries but unchanged latest state. Repeat an event and demonstrate one
+business effect committed with its receipt. Reject changed content under a reused
+identity and test the chosen equal-version policy. A repeated HTTP request is
+allowed; claiming exactly-once HTTP effects is not. The baseline receipt count
+alone does not prove correctness of a business projection you have yet to build.
+
+**Question:** Where does atomicity end, and what makes the recovery report reproducible?
+
+**Expected answer:** Event, projection and outbox can commit together locally;
+HTTP and another database are separate boundaries. Document the crash point,
+pending intent, preserved identity, lease reclaim, remote deduplication and final
+state. Provide exact commands, versions, dataset/limits, observed outputs and a
+restore/replay runbook someone else can follow. Mark unrun AWS or optional tests
+honestly. A successful demo is evidence for its tested scope, not production readiness.
