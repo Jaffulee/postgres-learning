@@ -3,7 +3,8 @@
 Learn PostgreSQL by building and breaking a live application pipeline: API pushes,
 append-only event history, current state, and reliable outbound API delivery.
 Python makes experiments runnable; explicit SQL keeps database behaviour visible.
-AWS RDS PostgreSQL is the cloud endpoint, with a Python Lambda takeover lab.
+The main route runs locally with Docker. An optional cloud lab covers AWS RDS
+for PostgreSQL and taking over a Python Lambda pipeline.
 
 **Start here: [your first lab session](course/00-setup/README.md).** It covers
 getting the repository, installing the tools, opening the service terminals and
