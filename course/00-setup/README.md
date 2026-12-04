@@ -11,7 +11,8 @@ take longer. Predict which process executes SQL and what survives Python exiting
 
 Open a terminal in a directory where you keep projects. If you already have this
 repository, open its root (the directory containing `pyproject.toml`) and skip
-`git clone` and the following `cd`. Run the block for your shell.
+`git clone` and the following `cd`. Run the block for your shell. The copy commands preserve
+an existing `.env`.
 
 PowerShell:
 
@@ -22,9 +23,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.lock.txt
 python -m pip install --no-deps -e .
-Copy-Item .env.example .env
-docker compose up -d --wait
-live-lab init
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 ```
 
 macOS/Linux (Bash):
@@ -36,16 +35,23 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.lock.txt
 python -m pip install --no-deps -e .
-cp .env.example .env
+if [ ! -e .env ]; then cp .env.example .env; fi
+```
+
+Before running `init`, check that the effective `DATABASE_URL` points to the
+local course database. The example targets `127.0.0.1:5432/live_lab`. An exported
+`DATABASE_URL` takes precedence over `.env`. If it points elsewhere, clear the
+override in this terminal with `Remove-Item Env:DATABASE_URL` (PowerShell) or
+`unset DATABASE_URL` (Bash), then verify that `.env` has the local address above.
+
+```sh
 docker compose up -d --wait
 live-lab init
 ```
 
-Copy `.env.example` only on first setup; preserve an existing `.env`. These are local
-demonstration credentials. Environment variables override `.env`; check for an old
-`DATABASE_URL` if you connect to an unexpected database. `init` normally prints
-nothing and exits successfully; it creates missing objects and preserves rows.
-Compose creates `live_lab`, not the separate integration-test database.
+`init` creates missing objects and preserves rows. It normally exits without
+printing anything. Compose creates `live_lab`. The integration tests use a
+separate database.
 
 If PowerShell blocks activation, keep system policy unchanged. After creating
 `.venv`, install using its interpreter:
@@ -55,7 +61,7 @@ If PowerShell blocks activation, keep system policy unchanged. After creating
 .\.venv\Scripts\python.exe -m pip install --no-deps -e .
 ```
 
-Then copy configuration and start Docker as above. Throughout the course replace
+Then copy configuration, check the database target and start Docker as above. Throughout the course replace
 `live-lab` with `.\.venv\Scripts\python.exe -m live_lab.cli` and `python` with
 `.\.venv\Scripts\python.exe` if working without activation.
 
